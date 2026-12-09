@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoC Clipboard Test</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #fff; color: #111; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  p.sub { color: #666; margin: 0 0 24px; }
+  button { display: block; width: 100%; padding: 28px 16px; font-size: 30px; font-weight: 800;
+           background: #2481cc; color: #fff; border: 0; border-radius: 16px; cursor: pointer; }
+  button:active { background: #1a6cb0; }
+  #status { margin-top: 20px; font-size: 15px; color: #444; white-space: pre-wrap; word-break: break-word; }
+  #result-label { margin-top: 28px; font-size: 18px; font-weight: 700; }
+  #result { margin-top: 8px; font-size: 34px; font-weight: 800; line-height: 1.3;
+            min-height: 60px; padding: 16px; border: 3px dashed #2481cc; border-radius: 12px;
+            word-break: break-all; white-space: pre-wrap; }
+  #time { margin-top: 16px; font-size: 14px; color: #888; }
+</style>
+</head>
+<body>
+<h1>PoC Clipboard Test</h1>
+<p class="sub">Test page for Unigram Mini App clipboard read (R6-UNIGRAM-01). No data leaves this page.</p>
+<button id="readBtn">BACA CLIPBOARD</button>
+<div id="status">initializing…</div>
+<div id="result-label">Clipboard content:</div>
+<div id="result">(not read yet)</div>
+<div id="time"></div>
+<script>
+  var statusEl = document.getElementById('status');
+  var resultEl = document.getElementById('result');
+  var timeEl = document.getElementById('time');
+  function logStatus(msg) { statusEl.textContent = msg; }
+
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    try { tg.ready(); } catch (e) {}
+    try { tg.expand(); } catch (e) {}
+    logStatus(
+      'Telegram.WebApp detected\n' +
+      'version: ' + (tg.version || 'n/a') + '\n' +
+      'platform: ' + (tg.platform || 'n/a') + '\n' +
+      'colorScheme: ' + (tg.colorScheme || 'n/a') + '\n' +
+      'initData present: ' + (!!tg.initData) + '\n' +
+      'readTextFromClipboard: ' + (typeof tg.readTextFromClipboard)
+    );
+  } else {
+    logStatus('Telegram.WebApp NOT detected — open this page inside a Telegram Mini App.');
+  }
+
+  document.getElementById('readBtn').addEventListener('click', function () {
+    if (!tg || typeof tg.readTextFromClipboard !== 'function') {
+      resultEl.textContent = 'ERROR: Telegram.WebApp.readTextFromClipboard not available';
+      return;
+    }
+    resultEl.textContent = 'reading…';
+    var done = false;
+    function show(text) {
+      if (done) return; done = true;
+      resultEl.textContent = (text === null || text === undefined || text === '') ? '(empty / null)' : text;
+      timeEl.textContent = 'read at: ' + new Date().toISOString();
+    }
+    try {
+      var ret = tg.readTextFromClipboard(function (text) { show(text); });
+      // Some clients return a Promise as well.
+      if (ret && typeof ret.then === 'function') {
+        ret.then(show).catch(function (err) { show('ERROR: ' + err); });
+      }
+      // Fallback: if no callback fires within 5s, report it.
+      setTimeout(function () { if (!done) show('TIMEOUT: no callback in 5s'); }, 5000);
+    } catch (err) {
+      show('ERROR: ' + err);
+    }
+  });
+</script>
+</body>
+</html>
